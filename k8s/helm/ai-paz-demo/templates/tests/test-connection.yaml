@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-stack-test
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    helm.sh/hook: test
+spec:
+  restartPolicy: Never
+  containers:
+    - name: test
+      image: curlimages/curl:8.10.1
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          set -e
+          AG=http://{{ include "ag-stack.agentgatewayName" . }}:3001/mcp/portfolio
+          # 1. tokenless tools/call must be denied by PAZ (401/403 — fail-closed
+          #    with a real PAZ verdict). Session methods (tools/list) are
+          #    intentionally permitted by the policy tree (MCP session
+          #    establishment), so they are not a valid deny probe.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$AG" \
+            -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","method":"tools/call","params":{"name":"get_portfolio_summary","arguments":{"customerId":"c1"}},"id":1}')
+          echo "tokenless tools/call: $code (expect 401 or 403)"
+          case "$code" in 401|403) ;; *) exit 1 ;; esac
+          # 2. a garbage Bearer token on a session method must yield PAZ's
+          #    401 invalid_token challenge — a POSITIVE policy verdict that
+          #    only a stack with the portfolio policies COMMITTED in PAP can
+          #    produce (a fresh install without the committed tree denies via
+          #    the default-deny fallback instead, so this catches the
+          #    bootstrap hook 81 (import+commit) having failed).
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$AG" \
+            -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+            -H 'authorization: Bearer helm-test-garbage-token' \
+            -d '{"jsonrpc":"2.0","method":"tools/list","id":2}')
+          echo "garbage-token tools/list: $code (expect 401)"; test "$code" = 401
+          # 3. demo-mcp health (backend liveness, direct):
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://{{ include "ag-stack.demoMcpName" . }}:3000/health)
+          echo "demo-mcp /health: $code (expect 200)"; test "$code" = 200
+          # 4. adapter gRPC port accepting connections (TCP-level):
+          nc -z {{ include "ag-stack.adapterName" . }} 8082 && echo "adapter :8082 reachable"

@@ -1,0 +1,87 @@
+# ai-paz-demo defaults — dev posture (ping-devops.com hosts, DevOps
+# default credentials). For other environments override via -f values files.
+#
+# All Ping-stack values live under `ping-devops:` (the subchart dependency
+# name) — the Ping chart reads its values from there, not from this root.
+# Non-Ping workloads (adapter/agentgateway/demoMcp) are our templates and
+# stay at the root.
+#
+# Public surface (spec §7): ONLY the AG MCP endpoint and the PAP UI. The
+# Ping chart's ingress gate lets global override per-product disable, so its
+# ingress mechanism stays OFF entirely; our chart templates the two public
+# Ingress objects (see templates/ingress-*.yaml) and their cert-manager
+# Certificates.
+
+ping-devops:
+  global:
+    envs:
+      PING_IDENTITY_ACCEPT_EULA: "YES"
+    image:
+      tag: "2607"             # 2608 ships a pre-configured /opt/server instance whose
+                              # config.ldif makes hook 183's manage-profile setup fail
+                              # "Server Already Configured" on every boot; 2607 is the
+                              # tag the operator's working PAZ deployments run.
+    privateCert:
+      generate: false         # Ping chart 0.15.0's generate-hook emits invalid YAML separators (breaks helm install);
+                              # our chart provides the <release>-<product>-private-cert Secrets via cert-manager
+                              # (see templates/private-certificates.yaml).
+    ingress:
+      enabled: false          # Ping chart ingresses OFF (see header note); ours render instead
+      addReleaseNameToHost: subdomain
+      defaultDomain: ping-devops.com
+
+  pingauthorize:
+    enabled: true
+    envs:
+      # No parent profile: PAZ bootstraps standalone from our layer alone
+      # (symmetric with PAP). The baseline parent pairs PAZ with a
+      # PingDirectory external server this stack does not run.
+      SERVER_PROFILE_URL: https://github.com/carbonefederico/ai-paz-demo.git
+      SERVER_PROFILE_PATH: k8s/server-profiles/pingauthorize
+    workload:
+      type: StatefulSet
+      # Ephemeral /opt/out (no PVC): PAZ rebuilds from the profile on every
+      # start — the shape the operator's working PAZ deployments use, and the
+      # one that bootstraps cleanly. Policy data persists in PAP.
+      statefulSet:
+        persistentvolume:
+          enabled: false
+    # No PingDirectory: PAZ runs standalone (embedded store) — the user's
+    # standing preference: no unnecessary components in this stack.
+    container:
+      env:
+        - name: SIDEBAND_SHARED_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: ai-paz-demo-sideband
+              key: SECRET_HEADER_VALUE
+
+  pingauthorizepap:
+    enabled: true
+    envs:
+      SERVER_PROFILE_URL: https://github.com/carbonefederico/ai-paz-demo.git
+      SERVER_PROFILE_PATH: k8s/server-profiles/pingauthorizepap
+      # The PAP UI derives its API base from this (rendered into
+      # app.settings.json's ui.REST_URL). The Ping chart only sets it when its
+      # OWN ingress is enabled — we template the ingresses ourselves, so set
+      # it explicitly or the UI points browsers at localhost:8443.
+      PING_EXTERNAL_BASE_URL: "ai-paz-demo-pap.ping-devops.com:443"
+    workload:
+      type: StatefulSet
+
+  pingdataconsole:
+    enabled: false
+
+# Non-Ping workloads (our templates):
+adapter:
+  image: carbonefederico/paz-extauthz-adapter:1.0.1
+
+agentgateway:
+  image: ghcr.io/agentgateway/agentgateway:v1.6.0
+  publicHost: ai-paz-demo-ag.ping-devops.com
+
+pap:
+  publicHost: ai-paz-demo-pap.ping-devops.com
+
+demoMcp:
+  image: carbonefederico/demo-mcp:1.0.0

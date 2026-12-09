@@ -1,0 +1,47 @@
+# 30-pap-pdp.dsconfig — PAP as PAZ's external PDP.
+# The parentless profile has no baseline parent to provide this wiring, so we
+# do it here. Runs before 40-agp.dsconfig.subst (numbering) so the PDP is up
+# when the sideband endpoint lands.
+#
+# Values that match this deployment:
+#   base-url      — the in-cluster PAP service (ClusterIP, 8443)
+#   shared-secret — PAP admin password (DevOps default credentials)
+#   decision-node — PAP's Global Decision Point (GDP) PolicySet id. The GDP
+#                   ships INSIDE our staged snapshot (a branch export carries
+#                   the whole tree from the GDP down), so the id is
+#                   deterministic: it is a7c4e2d0-…, the GDP id in
+#                   policies/AgentGatewayPortfolioMCP.SNAPSHOT. If the GDP is
+#                   ever re-created (a snapshot whose GDP carries a new id),
+#                   this value must be updated to match — a mismatched id
+#                   makes the PDP return 503 REQUEST_FAILED. (The Ping
+#                   baseline profile's e51688ff-… belongs to Ping's sample
+#                   deployment, not this stack.)
+#   branch        — the PAP branch the policy tree lives on. Branches are
+#                   deployable directly: the bootstrap hook imports
+#                   policies/AgentGatewayPortfolioMCP.SNAPSHOT into a branch
+#                   of the same name; pointing this property at that branch
+#                   makes it live (no merge into SYSTEM needed). The commit
+#                   step still matters: the PDP serves the last COMMITTED
+#                   snapshot, and the bootstrap hook commits after import.
+#
+# PAP's HTTP servlet uses a self-signed cert → Blind Trust must be enabled
+# (the demo bootstrap ships it disabled).
+dsconfig set-trust-manager-provider-prop \
+    --provider-name "Blind Trust" \
+    --set enabled:true
+
+dsconfig create-external-server \
+    --server-name pingauthorizepap \
+    --type policy \
+    --set base-url:https://ai-paz-demo-pingauthorizepap:8443 \
+    --set hostname-verification-method:allow-all \
+    --set key-manager-provider:Null \
+    --set "trust-manager-provider:Blind Trust" \
+    --set shared-secret:2FederateM0re \
+    --set decision-node:a7c4e2d0-8f11-4b5a-9c3d-6e8f2a1b4c7d \
+    --set branch:AgentGatewayPortfolioMCP
+
+dsconfig set-policy-decision-service-prop \
+    --set pdp-mode:external \
+    --set policy-server:pingauthorizepap \
+    --set trust-framework-version:v2
