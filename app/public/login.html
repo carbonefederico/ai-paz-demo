@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sign in to AgentPlayground.">
+  <title>Sign in — AgentPlayground</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="AgentPlayground home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>Agent<span class="brand-bold">Playground</span></span>
+    </a>
+  </header>
+  <main class="login-main">
+    <section class="login-panel" aria-labelledby="login-title">
+      <p class="token-caption">AgentPlayground</p>
+      <h1 id="login-title">Sign in</h1>
+      <p class="login-description">Enter your credentials to continue to your workspace.</p>
+      <form method="post" action="/login">
+        <div class="login-field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+        </div>
+        <div class="login-field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="off" required>
+        </div>
+        <button class="token-exchange-button login-submit" type="submit">Sign in</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

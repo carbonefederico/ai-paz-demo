@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Inspect user and agent delegation through real AIC token exchange and PingAuthorize decisions.">
+  <title>AgentPlayground</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="AgentPlayground home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>Agent<span class="brand-bold">Playground</span></span>
+    </a>
+    <div class="session-actions"><span class="session-profile" id="current-user" hidden></span><a class="logout-link" id="logout-link" href="/logout" hidden>Sign out</a></div>
+  </header>
+
+  <main>
+    <section class="token-section" aria-labelledby="user-token-title">
+      <div class="section-header token-section-header">
+        <div>
+          <h2 id="user-token-title">User token</h2>
+          <p class="token-caption">Inbound to AgentPlayground</p>
+        </div>
+        <div class="token-actions">
+          <button class="claims-button" type="button" data-claims-for="inbound-token" data-token-title="User token">View claims</button>
+          <button class="token-exchange-button" id="get-agent-token" type="button">Get token for agent</button>
+        </div>
+      </div>
+      <div class="token-grid" id="inbound-token" aria-label="Inbound user token details"></div>
+      <p class="token-status" id="agent-token-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="token-section" id="agent-token-section" aria-labelledby="agent-token-title" hidden>
+      <div class="section-header token-section-header">
+        <div>
+          <h2 id="agent-token-title">Agent token</h2>
+          <p class="token-caption">Exchanged for hr-agent</p>
+        </div>
+        <div class="token-actions">
+          <button class="claims-button" type="button" data-claims-for="agent-token" data-token-title="Agent token">View claims</button>
+          <button class="token-exchange-button" id="get-mcp-tokens" type="button" hidden>Get MCP tokens</button>
+        </div>
+      </div>
+      <div class="token-grid" id="agent-token" aria-label="Exchanged agent token details"></div>
+      <p class="token-status" id="mcp-token-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <div id="mcp-tokens-section" hidden>
+      <section class="token-section" aria-labelledby="employee-token-title">
+        <div class="section-header token-section-header">
+          <div>
+            <h2 id="employee-token-title">Employee MCP token</h2>
+            <p class="token-caption">/mcp/employee</p>
+          </div>
+          <button class="claims-button" type="button" data-claims-for="employee-token" data-token-title="Employee MCP token">View claims</button>
+        </div>
+        <div class="token-grid" id="employee-token" aria-label="Employee MCP token details"></div>
+      </section>
+      <section class="token-section" aria-labelledby="payroll-token-title">
+        <div class="section-header token-section-header">
+          <div>
+            <h2 id="payroll-token-title">Payroll MCP token</h2>
+            <p class="token-caption">/mcp/payroll</p>
+          </div>
+          <button class="claims-button" type="button" data-claims-for="payroll-token" data-token-title="Payroll MCP token">View claims</button>
+        </div>
+        <div class="token-grid" id="payroll-token" aria-label="Payroll MCP token details"></div>
+      </section>
+    </div>
+
+    <section class="token-section" id="mcp-calls-section" aria-labelledby="mcp-calls-title" hidden>
+      <div class="section-header">
+        <h2 id="mcp-calls-title">MCP Calls</h2>
+        <span>Live gateway responses</span>
+      </div>
+      <div class="mcp-call-actions">
+        <button class="mcp-call-chip" id="mcp-call-employee-read" type="button" data-call="employee-read">Employee Read</button>
+        <button class="mcp-call-chip" id="mcp-call-employee-write" type="button" data-call="employee-write">Employee Write</button>
+        <button class="mcp-call-chip" id="mcp-call-payroll-read" type="button" data-call="payroll-read">Payroll Read</button>
+        <button class="mcp-call-chip" id="mcp-call-payroll-write" type="button" data-call="payroll-write">Payroll Write</button>
+        <button class="mcp-call-chip" id="mcp-call-payroll-hitl" type="button" data-call="payroll-hitl">Payroll Update Salary (HITL)</button>
+        <button class="mcp-call-chip" id="mcp-call-payroll-deny" type="button" data-call="payroll-deny">Payroll Deny</button>
+      </div>
+      <pre class="code-block mcp-call-response" id="mcp-call-response" aria-live="polite">Select an MCP call to see its actual response.</pre>
+    </section>
+
+    <noscript><p class="notice">This application requires JavaScript to make MCP calls and inspect their responses.</p></noscript>
+  </main>
+
+  <dialog id="token-claims-dialog" class="claims-dialog" aria-labelledby="token-claims-title">
+    <div class="claims-dialog-header">
+      <h2 id="token-claims-title">Token claims</h2>
+      <button class="claims-button" id="close-token-claims" type="button">Close</button>
+    </div>
+    <pre class="claims-dialog-content" id="token-claims-content"></pre>
+  </dialog>
+
+  <footer>
+    <div class="footer-chain"><span>Identity</span><span>Policy</span><span>Evidence</span></div>
+    <p>Demo identities and MCP responses are synthetic. Write tools do not persist data.</p>
+  </footer>
+</body>
+</html>

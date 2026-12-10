@@ -1,0 +1,71 @@
+global:
+  envs:
+    PING_IDENTITY_ACCEPT_EULA: "YES"
+  image:
+    tag: "2607"
+  ingress:
+    enabled: true
+    addReleaseNameToHost: none
+    defaultDomain: ping-devops.com
+    annotations:
+      kubernetes.io/ingress.class: nginx-public
+      nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+      cert-manager.io/cluster-issuer: letsencrypt-pdo
+    spec:
+      ingressClassName: nginx-public
+
+pingauthorize:
+  enabled: true
+  envs:
+    SERVER_PROFILE_URL: https://github.com/carbonefederico/ai-paz-demo.git
+    SERVER_PROFILE_PATH: k8s/server-profiles/pingauthorize
+    SERVER_PROFILE_BRANCH: feat/initial-deployment
+  workload:
+    type: StatefulSet
+    statefulSet:
+      persistentvolume:
+        enabled: false
+  container:
+    env:
+      - name: SIDEBAND_SHARED_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: ai-paz-demo-sideband
+            key: SECRET_HEADER_VALUE
+  ingress:
+    hosts:
+      - host: ai-paz-demo-pdp.ping-devops.com
+        paths:
+          - path: /sideband
+            pathType: Prefix
+            backend:
+              serviceName: https
+    tls:
+      - secretName: ai-paz-demo-pdp-tls
+        hosts:
+          - ai-paz-demo-pdp.ping-devops.com
+
+pingauthorizepap:
+  enabled: true
+  envs:
+    SERVER_PROFILE_URL: https://github.com/carbonefederico/ai-paz-demo.git
+    SERVER_PROFILE_PATH: k8s/server-profiles/pingauthorizepap
+    SERVER_PROFILE_BRANCH: feat/initial-deployment
+    PING_EXTERNAL_BASE_URL: ai-paz-demo-pap.ping-devops.com:443
+  workload:
+    type: StatefulSet
+  ingress:
+    hosts:
+      - host: ai-paz-demo-pap.ping-devops.com
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              serviceName: https
+    tls:
+      - secretName: ai-paz-demo-pap-tls
+        hosts:
+          - ai-paz-demo-pap.ping-devops.com
+
+pingdataconsole:
+  enabled: false

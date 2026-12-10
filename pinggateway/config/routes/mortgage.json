@@ -1,0 +1,39 @@
+{
+  "name": "mortgage",
+  "condition": "${find(request.uri.path, '^/mcp/mortgage')}",
+  "properties": {
+    "mcpServerUrl": "https://demo-mcp.ping-devops.com"
+  },
+  "baseURI": "&{mcpServerUrl}",
+  "handler": {
+    "type": "Chain",
+    "capture": "all",
+    "config": {
+      "filters": [
+        "McpAuditFilter",
+        "McpValidationFilter",
+        "MCPPingAuthorizeFilter",
+        {
+          "type": "UriPathRewriteFilter",
+          "config": {
+            "mappings": {
+              "/mcp/mortgage": "/mcp/mortgage"
+            }
+          }
+        },
+        {
+          "type": "HeaderFilter",
+          "config": {
+            "messageType": "REQUEST",
+            "replace": {
+              "host": [
+                "demo-mcp.ping-devops.com"
+              ]
+            }
+          }
+        }
+      ],
+      "handler": "ReverseProxyHandler"
+    }
+  }
+}

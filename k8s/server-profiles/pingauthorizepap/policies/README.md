@@ -1,4 +1,4 @@
-# Portfolio MCP policies — deployment runbook
+# AgentGateway MCP policies — deployment runbook
 
 `AgentGatewayPortfolioMCP.SNAPSHOT` is imported into PAP by the bootstrap
 hook (profile `policies/` staging) into a branch named after the snapshot
@@ -25,13 +25,37 @@ Basic auth `administrator:<admin password>`, headers `X-XSRF-HEADER: ping` and
 
 ## Editing policies
 
-Never fork a scratch branch per edit — edit the live branch in place:
-export its committed tip (`POST /api/snapshot/<headId>/export`, body `[]`),
-mutate the objects, DELETE the branch, re-import under the SAME name, commit.
-The PDP pin is by branch name, so it survives the delete/reimport (a few
-seconds un-served). Snapshot packaging contract: definitions section →
-`PackageSeparator` → policy objects → `PackageSeparator` → `EndOfPackage`,
-digest = SHA-256 over each element's `JSON.stringify` computed in node.
+Export both the committed head and current tip before an incremental change
+and preserve both artifacts. Stop if their policy content differs, rather
+than discarding somebody's uncommitted work. Import a new snapshot into a
+separate validation branch and merge it into the target with PAP's multipart
+`/api/snapshot/<target-name>/merge` API; never delete the serving branch.
+
+For an explicit conflict, the `conflict-resolutions` part is text/plain JSON
+with `id` and `type` copied from the 409 response and `resolution` set to
+`TAKE_SNAPSHOT` only when incoming content is intentionally selected. Refuse
+unreviewed conflicts. Export the resulting target tip, preserve the original
+objects, then commit and export its new committed head into this file.
+
+The HR generator accepts a current head snapshot and writes a candidate:
+`node scripts/build-hr-policies.mjs INPUT.SNAPSHOT OUTPUT.SNAPSHOT`. Its
+Employee and Payroll leaves use `hr_agent`. `hr_employee` can read;
+`hr_manager` can write. Only `update_salary` uses a mirror, for EUR values
+above 50,000 through 100,000; higher values and missing/non-positive values
+are denied. Proposal drafting and approval use the ordinary `payroll:write`
+scope; salary changes require `payroll:update_salary`.
+
+Scope inventory: `employee:read`, `employee:write`, `payroll:read`,
+`payroll:write`, and `payroll:update_salary`. The MCP audiences are
+`https://ai-paz-demo-ag.ping-devops.com/mcp/employee` and
+`https://ai-paz-demo-ag.ping-devops.com/mcp/payroll`.
+
+Snapshot packaging contract: definitions section →
+`PackageSeparator` → policy objects → `PackageSeparator` → `EndOfPackage`.
+Definitions stay in the first section; statements and child policy nodes
+precede their referring objects. The final digest is SHA-256 over each
+remaining element's `JSON.stringify` computed in node after removing the
+`DataStreamFooter`.
 
 ## Snapshot self-containment
 
